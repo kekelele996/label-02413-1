@@ -1,0 +1,30 @@
+services:
+  # 银行储蓄系统后端 (Java Swing GUI)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bank-savings-backend
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - JAVA_OPTS=-Dfile.encoding=UTF-8
+    volumes:
+      # X11 socket 挂载 (用于GUI显示)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # 数据持久化
+      - bank_data:/app/data
+    networks:
+      - bank-network
+    restart: unless-stopped
+    # GUI应用需要特权模式访问显示
+    privileged: false
+    stdin_open: true
+    tty: true
+
+networks:
+  bank-network:
+    driver: bridge
+
+volumes:
+  bank_data:
+    driver: local

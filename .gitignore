@@ -1,0 +1,105 @@
+# ========================================
+# 银行储蓄管理系统 .gitignore
+# ========================================
+
+# ========== Java ==========
+# 编译输出
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# 构建目录
+out/
+build/
+target/
+bin/
+
+# IDE - IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# IDE - Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+
+# IDE - NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# IDE - VS Code
+.vscode/
+
+# ========== macOS ==========
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ========== Windows ==========
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ========== Linux ==========
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ========== Docker ==========
+# Docker 构建缓存
+.docker/
+
+# ========== 日志文件 ==========
+*.log
+logs/
+bank_system.log*
+
+# ========== 数据文件 ==========
+accounts.dat
+*.dat
+data/
+
+# ========== 临时文件 ==========
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.backup
+
+# ========== 测试输出 ==========
+test-output/
+test-results/
+coverage/
+
+# ========== 环境配置 ==========
+.env
+.env.local
+.env.*.local
+*.env
+
+# ========== 其他 ==========
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# 备份文件
+*~
+*.orig
