@@ -387,6 +387,46 @@ public class UIComponents {
         return field;
     }
     
+    // ==================== 简单文本框（无 placeholder，指定宽度） ====================
+    public static JTextField createSimpleTextField(int width) {
+        JTextField field = new JTextField();
+        field.setFont(FONT_BODY);
+        field.setForeground(TEXT_PRIMARY);
+        field.setBackground(BG_INPUT);
+        field.setPreferredSize(new Dimension(width, 38));
+        field.setMaximumSize(new Dimension(width, 38));
+        field.setMinimumSize(new Dimension(width, 38));
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(BORDER, 1),
+            BorderFactory.createEmptyBorder(6, 10, 6, 10)
+        ));
+        field.setCaretColor(PRIMARY);
+        field.addFocusListener(new FocusAdapter() {
+            public void focusGained(FocusEvent e) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(PRIMARY, 2),
+                    BorderFactory.createEmptyBorder(5, 9, 5, 9)
+                ));
+            }
+            public void focusLost(FocusEvent e) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(BORDER, 1),
+                    BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                ));
+            }
+        });
+        return field;
+    }
+
+    // ==================== 错误提示标签 ====================
+    public static JLabel createErrorLabel() {
+        JLabel label = new JLabel(" ");
+        label.setFont(FONT_SMALL);
+        label.setForeground(ERROR);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
+
     // ==================== 密码输入框 ====================
     public static JPasswordField createPasswordField(String placeholder) {
         JPasswordField field = new JPasswordField();
@@ -529,6 +569,107 @@ public class UIComponents {
         public void setFieldWidth(int width) {
             textField.setPreferredSize(new Dimension(width, INPUT_HEIGHT));
             textField.setMaximumSize(new Dimension(width, INPUT_HEIGHT));
+        }
+    }
+
+    // ==================== 账号查询组件 ====================
+    public static class AccountQueryField extends JPanel {
+        private JTextField accountIdField;
+        private JButton queryBtn;
+        private JLabel errorLabel;
+        private JLabel infoLabel;
+        private QueryCallback queryCallback;
+
+        public interface QueryCallback {
+            void onQuery(String accountId);
+        }
+
+        public AccountQueryField(int fieldWidth) {
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            setOpaque(false);
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            JLabel accountLabel = new JLabel("账号 *");
+            accountLabel.setFont(FONT_BODY);
+            accountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            add(accountLabel);
+            add(Box.createVerticalStrut(6));
+
+            JPanel accountInputRow = new JPanel();
+            accountInputRow.setLayout(new BoxLayout(accountInputRow, BoxLayout.X_AXIS));
+            accountInputRow.setOpaque(false);
+            accountInputRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+            accountInputRow.setMaximumSize(new Dimension(fieldWidth + 80, 38));
+
+            accountIdField = createSimpleTextField(fieldWidth - 80);
+            accountInputRow.add(accountIdField);
+            accountInputRow.add(Box.createHorizontalStrut(8));
+
+            queryBtn = createDefaultButton("查询");
+            queryBtn.setPreferredSize(new Dimension(70, 38));
+            queryBtn.setMaximumSize(new Dimension(70, 38));
+            queryBtn.addActionListener(e -> {
+                if (queryCallback != null) {
+                    queryCallback.onQuery(getAccountId());
+                }
+            });
+            accountInputRow.add(queryBtn);
+
+            add(accountInputRow);
+            add(Box.createVerticalStrut(2));
+
+            errorLabel = createErrorLabel();
+            add(errorLabel);
+
+            infoLabel = new JLabel(" ");
+            infoLabel.setFont(FONT_SMALL);
+            infoLabel.setForeground(TEXT_SECONDARY);
+            infoLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            add(infoLabel);
+        }
+
+        public String getAccountId() {
+            return accountIdField.getText().trim();
+        }
+
+        public void setAccountId(String accountId) {
+            accountIdField.setText(accountId);
+        }
+
+        public void showError(String msg) {
+            errorLabel.setText(msg);
+        }
+
+        public void clearError() {
+            errorLabel.setText(" ");
+        }
+
+        public void setInfo(String text, Color color) {
+            infoLabel.setText(text);
+            infoLabel.setForeground(color);
+        }
+
+        public void clearInfo() {
+            infoLabel.setText(" ");
+            infoLabel.setForeground(TEXT_SECONDARY);
+        }
+
+        public void setQueryCallback(QueryCallback callback) {
+            this.queryCallback = callback;
+        }
+
+        public JTextField getAccountIdField() {
+            return accountIdField;
+        }
+
+        public JButton getQueryButton() {
+            return queryBtn;
+        }
+
+        public void clear() {
+            accountIdField.setText("");
+            clearError();
+            clearInfo();
         }
     }
 
