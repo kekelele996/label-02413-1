@@ -387,6 +387,67 @@ public class UIComponents {
         return field;
     }
     
+    // ==================== 简单文本框（无占位符，38px高度） ====================
+    public static JTextField createSimpleTextField(int width) {
+        JTextField field = new JTextField();
+        field.setFont(FONT_BODY);
+        field.setPreferredSize(new Dimension(width, 38));
+        field.setMaximumSize(new Dimension(width, 38));
+        field.setMinimumSize(new Dimension(width, 38));
+        field.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(BORDER, 1),
+            BorderFactory.createEmptyBorder(6, 10, 6, 10)
+        ));
+        field.addFocusListener(new FocusAdapter() {
+            public void focusGained(FocusEvent e) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(PRIMARY, 2),
+                    BorderFactory.createEmptyBorder(5, 9, 5, 9)
+                ));
+            }
+            public void focusLost(FocusEvent e) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(BORDER, 1),
+                    BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                ));
+            }
+        });
+        return field;
+    }
+
+    // ==================== 错误提示标签 ====================
+    public static JLabel createErrorLabel() {
+        JLabel label = new JLabel(" ");
+        label.setFont(FONT_SMALL);
+        label.setForeground(ERROR);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
+
+    // ==================== 表单项（标签+输入框+错误提示） ====================
+    public static JPanel createFormRow(String labelText, JTextField field, JLabel errorLabel) {
+        JPanel row = new JPanel();
+        row.setLayout(new BoxLayout(row, BoxLayout.Y_AXIS));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+
+        JLabel label = new JLabel(labelText);
+        label.setFont(FONT_BODY);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.add(label);
+        row.add(Box.createVerticalStrut(6));
+
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.add(field);
+        row.add(Box.createVerticalStrut(2));
+
+        errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.add(errorLabel);
+
+        return row;
+    }
+
     // ==================== 密码输入框 ====================
     public static JPasswordField createPasswordField(String placeholder) {
         JPasswordField field = new JPasswordField();
@@ -774,6 +835,364 @@ public class UIComponents {
             titleLabel.setForeground(TEXT_SECONDARY);
             contentArea.setText("请进行操作后查看结果...");
             contentArea.setForeground(TEXT_PLACEHOLDER);
+        }
+    }
+
+    // ==================== 账号查询组件 ====================
+    public static class AccountQueryPanel extends JPanel {
+        private JTextField accountIdField;
+        private JLabel accountError;
+        private JLabel accountInfoLabel;
+        private JButton queryBtn;
+        private AccountQueryCallback callback;
+
+        public interface AccountQueryCallback {
+            Account queryAccount(String accountId);
+            String getBalanceText(Account account);
+            String getStatusErrorText();
+            void onQuerySuccess(Account account, String accountId);
+        }
+
+        public AccountQueryPanel(int fieldWidth, AccountQueryCallback callback) {
+            this.callback = callback;
+            setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+            setOpaque(false);
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            // 账号标签
+            JLabel accountLabel = new JLabel("账号 *");
+            accountLabel.setFont(FONT_BODY);
+            accountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            add(accountLabel);
+            add(Box.createVerticalStrut(6));
+
+            // 账号输入行
+            JPanel accountInputRow = new JPanel();
+            accountInputRow.setLayout(new BoxLayout(accountInputRow, BoxLayout.X_AXIS));
+            accountInputRow.setOpaque(false);
+            accountInputRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+            accountInputRow.setMaximumSize(new Dimension(fieldWidth + 80, 38));
+
+            accountIdField = createSimpleTextField(fieldWidth - 80);
+            accountInputRow.add(accountIdField);
+            accountInputRow.add(Box.createHorizontalStrut(8));
+
+            queryBtn = createDefaultButton("查询");
+            queryBtn.setPreferredSize(new Dimension(70, 38));
+            queryBtn.setMaximumSize(new Dimension(70, 38));
+            queryBtn.addActionListener(e -> doQuery());
+            accountInputRow.add(queryBtn);
+
+            add(accountInputRow);
+            add(Box.createVerticalStrut(2));
+
+            accountError = createErrorLabel();
+            add(accountError);
+
+            // 账户信息显示
+            accountInfoLabel = new JLabel(" ");
+            accountInfoLabel.setFont(FONT_SMALL);
+            accountInfoLabel.setForeground(TEXT_SECONDARY);
+            accountInfoLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            add(accountInfoLabel);
+        }
+
+        private void doQuery() {
+            String accountId = accountIdField.getText().trim();
+            if (accountId.isEmpty()) {
+                accountError.setText("请输入账号");
+                return;
+            }
+            if (!PATTERN_ACCOUNT.matcher(accountId).matches()) {
+                accountError.setText("账号格式不正确（6位数字）");
+                return;
+            }
+            accountError.setText(" ");
+
+            Account account = callback.queryAccount(accountId);
+            if (account == null) {
+                accountInfoLabel.setText("❌ 账户不存在");
+                accountInfoLabel.setForeground(UIComponents.ERROR);
+                return;
+            }
+
+            if (account.getStatus() != Account.AccountStatus.ACTIVE) {
+                accountInfoLabel.setText("❌ " + callback.getStatusErrorText());
+                accountInfoLabel.setForeground(UIComponents.ERROR);
+                return;
+            }
+
+            accountInfoLabel.setText("✓ " + callback.getBalanceText(account));
+            accountInfoLabel.setForeground(UIComponents.SUCCESS);
+            callback.onQuerySuccess(account, accountId);
+        }
+
+        public String getAccountId() {
+            return accountIdField.getText().trim();
+        }
+
+        public void setAccountError(String text) {
+            accountError.setText(text);
+        }
+
+        public void clearAccountError() {
+            accountError.setText(" ");
+        }
+
+        public boolean hasAccountError() {
+            return !accountError.getText().trim().isEmpty();
+        }
+
+        public void updateAccountInfo(Account account) {
+            if (account != null && account.getStatus() == Account.AccountStatus.ACTIVE) {
+                accountInfoLabel.setText("✓ " + callback.getBalanceText(account));
+                accountInfoLabel.setForeground(UIComponents.SUCCESS);
+            }
+        }
+
+        public void clear() {
+            accountIdField.setText("");
+            accountError.setText(" ");
+            accountInfoLabel.setText(" ");
+        }
+
+        public JTextField getAccountIdField() {
+            return accountIdField;
+        }
+
+        public JLabel getAccountInfoLabel() {
+            return accountInfoLabel;
+        }
+    }
+
+    // ==================== 交易表单面板（存款/取款通用） ====================
+    public static class TransactionFormPanel extends JPanel {
+        private JTextField amountField;
+        private JTextField remarkField;
+        private JLabel amountError;
+        private AccountQueryPanel accountQueryPanel;
+        private ResultPanel resultPanel;
+        private TransactionCallback callback;
+
+        public interface TransactionCallback {
+            String getPageTitle();
+            String getFormTitle();
+            String getAmountLabel();
+            String getSubmitButtonText();
+            String getSuccessTitle();
+            String getSuccessToast();
+            String getErrorTitle();
+            String getDefaultRemark();
+            String getAmountPositiveError();
+            String getBalanceText(Account account);
+            String getStatusErrorText();
+            String getQueryResultInfo(Account account, String accountId);
+            String buildSuccessResult(String accountId, Account account, double amount);
+            String getLogSuccessMessage(String accountId, double amount);
+            Account queryAccount(String accountId);
+            String validateExtra(Account account, double amount);
+            boolean needConfirm();
+            String getConfirmTitle();
+            String getConfirmMessage(double amount);
+            Account executeTransaction(String accountId, double amount, String remark) throws Exception;
+            LoggerWrapper getLogger();
+        }
+
+        public interface LoggerWrapper {
+            void info(String msg);
+        }
+
+        private static final int FIELD_WIDTH = 400;
+
+        public TransactionFormPanel(TransactionCallback callback) {
+            this.callback = callback;
+            initUI();
+        }
+
+        private void initUI() {
+            setLayout(new BorderLayout(0, 16));
+            setBackground(UIComponents.BG_PAGE);
+
+            add(createTitleLabel(callback.getPageTitle()), BorderLayout.NORTH);
+
+            JPanel mainContent = new JPanel(new GridLayout(1, 2, 20, 0));
+            mainContent.setOpaque(false);
+
+            mainContent.add(createFormCard());
+            mainContent.add(createResultCard());
+
+            add(mainContent, BorderLayout.CENTER);
+        }
+
+        private JPanel createFormCard() {
+            JPanel card = createCard(20);
+            card.setLayout(new BorderLayout());
+
+            JPanel formPanel = new JPanel();
+            formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+            formPanel.setOpaque(false);
+
+            // 标题
+            JLabel headerLabel = new JLabel(callback.getFormTitle());
+            headerLabel.setFont(FONT_SUBTITLE);
+            headerLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            formPanel.add(headerLabel);
+            formPanel.add(Box.createVerticalStrut(12));
+
+            JSeparator sep = new JSeparator();
+            sep.setAlignmentX(Component.LEFT_ALIGNMENT);
+            sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+            formPanel.add(sep);
+            formPanel.add(Box.createVerticalStrut(16));
+
+            // 账号查询组件
+            accountQueryPanel = new AccountQueryPanel(FIELD_WIDTH, new AccountQueryPanel.AccountQueryCallback() {
+                @Override
+                public Account queryAccount(String accountId) {
+                    return callback.queryAccount(accountId);
+                }
+
+                @Override
+                public String getBalanceText(Account account) {
+                    return callback.getBalanceText(account);
+                }
+
+                @Override
+                public String getStatusErrorText() {
+                    return callback.getStatusErrorText();
+                }
+
+                @Override
+                public void onQuerySuccess(Account account, String accountId) {
+                    resultPanel.showInfo("账户信息", callback.getQueryResultInfo(account, accountId));
+                }
+            });
+            formPanel.add(accountQueryPanel);
+            formPanel.add(Box.createVerticalStrut(12));
+
+            // 金额
+            amountField = createSimpleTextField(FIELD_WIDTH);
+            amountError = createErrorLabel();
+            formPanel.add(createFormRow(callback.getAmountLabel(), amountField, amountError));
+            formPanel.add(Box.createVerticalStrut(12));
+
+            // 备注
+            remarkField = createSimpleTextField(FIELD_WIDTH);
+            JLabel remarkErrorPlaceholder = new JLabel(" ");
+            remarkErrorPlaceholder.setFont(FONT_SMALL);
+            remarkErrorPlaceholder.setAlignmentX(Component.LEFT_ALIGNMENT);
+            formPanel.add(createFormRow("备注", remarkField, remarkErrorPlaceholder));
+            formPanel.add(Box.createVerticalStrut(20));
+
+            // 按钮
+            JPanel buttonPanel = new JPanel();
+            buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.X_AXIS));
+            buttonPanel.setOpaque(false);
+            buttonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            JButton submitButton = createPrimaryButton(callback.getSubmitButtonText(), 110);
+            submitButton.addActionListener(e -> doSubmit());
+            buttonPanel.add(submitButton);
+            buttonPanel.add(Box.createHorizontalStrut(10));
+
+            JButton clearButton = createDefaultButton("重置");
+            clearButton.addActionListener(e -> clearForm());
+            buttonPanel.add(clearButton);
+
+            formPanel.add(buttonPanel);
+
+            card.add(formPanel, BorderLayout.NORTH);
+            return card;
+        }
+
+        private JPanel createResultCard() {
+            JPanel card = createCard(20);
+            card.setLayout(new BorderLayout(0, 12));
+
+            JLabel headerLabel = new JLabel("操作结果");
+            headerLabel.setFont(FONT_SUBTITLE);
+            card.add(headerLabel, BorderLayout.NORTH);
+
+            resultPanel = new ResultPanel();
+            card.add(resultPanel, BorderLayout.CENTER);
+
+            return card;
+        }
+
+        private void doSubmit() {
+            String accountId = accountQueryPanel.getAccountId();
+            String amountStr = amountField.getText().trim();
+
+            boolean valid = true;
+            if (accountId.isEmpty() || !PATTERN_ACCOUNT.matcher(accountId).matches()) {
+                accountQueryPanel.setAccountError("请输入正确的账号");
+                valid = false;
+            } else {
+                accountQueryPanel.clearAccountError();
+            }
+
+            if (amountStr.isEmpty() || !PATTERN_AMOUNT.matcher(amountStr).matches()) {
+                amountError.setText("请输入正确的金额");
+                valid = false;
+            } else {
+                amountError.setText(" ");
+            }
+
+            if (!valid) {
+                Toast.error(this, "请检查表单");
+                return;
+            }
+
+            try {
+                double amount = Double.parseDouble(amountStr);
+                if (amount <= 0) {
+                    Toast.error(this, callback.getAmountPositiveError());
+                    return;
+                }
+
+                Account account = callback.queryAccount(accountId);
+                if (account == null) {
+                    Toast.error(this, "账户不存在");
+                    return;
+                }
+
+                String extraError = callback.validateExtra(account, amount);
+                if (extraError != null) {
+                    Toast.error(this, extraError);
+                    return;
+                }
+
+                if (callback.needConfirm()) {
+                    if (!ConfirmDialog.show(this, callback.getConfirmTitle(), callback.getConfirmMessage(amount))) {
+                        return;
+                    }
+                }
+
+                String remark = remarkField.getText().trim();
+                Account updatedAccount = callback.executeTransaction(
+                    accountId, amount, remark.isEmpty() ? callback.getDefaultRemark() : remark
+                );
+
+                resultPanel.showSuccess(
+                    callback.getSuccessTitle(),
+                    callback.buildSuccessResult(accountId, updatedAccount, amount)
+                );
+                Toast.success(this, callback.getSuccessToast());
+                accountQueryPanel.updateAccountInfo(updatedAccount);
+
+                callback.getLogger().info(callback.getLogSuccessMessage(accountId, amount));
+            } catch (Exception e) {
+                resultPanel.showError(callback.getErrorTitle(), e.getMessage());
+                Toast.error(this, e.getMessage());
+            }
+        }
+
+        private void clearForm() {
+            accountQueryPanel.clear();
+            amountField.setText("");
+            remarkField.setText("");
+            amountError.setText(" ");
+            resultPanel.clear();
         }
     }
     
